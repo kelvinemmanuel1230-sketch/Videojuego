@@ -1,0 +1,164 @@
+[gd_scene format=3 uid="uid://c1qhf15tvjkeg"]
+
+[ext_resource type="Texture2D" uid="uid://co8yvb482s4bd" path="res://assets/enemys/SHADOW Series - Shadeflit (Free)/idle.png" id="1_umogs"]
+[ext_resource type="Texture2D" uid="uid://cac1mwrppfbms" path="res://assets/enemys/SHADOW Series - Shadeflit (Free)/run.png" id="2_8hdf4"]
+[ext_resource type="Texture2D" uid="uid://cauef87cm624j" path="res://assets/enemys/SHADOW Series - Shadeflit (Free)/run-turn.png" id="3_1mbkm"]
+[ext_resource type="Script" uid="uid://bwlsbok04a0m7" path="res://scripts/slasher.gd" id="4_slasher_script"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_uyyn3"]
+atlas = ExtResource("1_umogs")
+region = Rect2(0, 0, 277, 161)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_thp67"]
+atlas = ExtResource("1_umogs")
+region = Rect2(277, 0, 277, 161)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lg7p3"]
+atlas = ExtResource("1_umogs")
+region = Rect2(554, 0, 277, 161)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_u7d34"]
+atlas = ExtResource("1_umogs")
+region = Rect2(831, 0, 277, 161)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4md7a"]
+atlas = ExtResource("1_umogs")
+region = Rect2(1108, 0, 277, 161)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hhtb2"]
+atlas = ExtResource("1_umogs")
+region = Rect2(1385, 0, 277, 161)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kxyhc"]
+atlas = ExtResource("2_8hdf4")
+region = Rect2(0, 0, 277, 161)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_y53bd"]
+atlas = ExtResource("2_8hdf4")
+region = Rect2(277, 0, 277, 161)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bdxya"]
+atlas = ExtResource("2_8hdf4")
+region = Rect2(554, 0, 277, 161)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lfxbj"]
+atlas = ExtResource("2_8hdf4")
+region = Rect2(831, 0, 277, 161)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_a6emh"]
+atlas = ExtResource("2_8hdf4")
+region = Rect2(1108, 0, 277, 161)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7wwms"]
+atlas = ExtResource("2_8hdf4")
+region = Rect2(1385, 0, 277, 161)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ddxsu"]
+atlas = ExtResource("3_1mbkm")
+region = Rect2(0, 0, 277, 161)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_d0uiw"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_uyyn3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_thp67")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lg7p3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_u7d34")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4md7a")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hhtb2")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kxyhc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_y53bd")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bdxya")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lfxbj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_a6emh")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7wwms")
+}],
+"loop": 1,
+"name": &"run_and_attack",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ddxsu")
+}],
+"loop": 1,
+"name": &"turn",
+"speed": 1.0
+}]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_7n5qu"]
+radius = 13.0
+height = 66.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_oy3g8"]
+size = Vector2(33.5, 13.75)
+
+[node name="slasher" type="CharacterBody2D" unique_id=473851025 groups=["enemy"]]
+collision_layer = 2
+script = ExtResource("4_slasher_script")
+max_health = 2
+chase_speed = 115.0
+detect_range = 320.0
+attack_range = 150.0
+vertical_tolerance = 80.0
+attack_cooldown = 1.4
+attack_duration = 0.5
+recover_time = 0.45
+attack_damage = 1
+knockback = 5.0
+flash_time = 0.12
+death_fade_time = 0.5
+idle_animation = &"idle"
+run_animation = &"run_and_attack"
+gravity = 1800.0
+max_fall_speed = 900.0
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=803462356]
+position = Vector2(148, -17)
+scale = Vector2(2, 2)
+sprite_frames = SubResource("SpriteFrames_d0uiw")
+animation = &"idle"
+frame_progress = 0.26070923
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1467991973]
+position = Vector2(4, -7)
+shape = SubResource("CapsuleShape2D_7n5qu")
+
+[node name="SpearHitbox" type="Area2D" parent="." unique_id=1981341346]
+collision_layer = 0
+collision_mask = 1
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SpearHitbox" unique_id=206352386]
+position = Vector2(35.25, 0.125)
+shape = SubResource("RectangleShape2D_oy3g8")
+disabled = true

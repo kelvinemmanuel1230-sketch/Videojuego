@@ -377,14 +377,6 @@ func _cancel_attack() -> void:
 
 # --- Health and state -------------------------------------------------------
 
-func bounce(force: float) -> void:
-	velocity.y = -force
-	_coyote = 0.0
-	_dash_time = 0.0
-	_no_cut = 0.3
-	_cancel_attack()
-
-
 func get_half_height() -> float:
 	return HALF_HEIGHT
 
@@ -429,13 +421,6 @@ func _get_animation_duration(animation: StringName) -> float:
 	for i in frame_count:
 		duration += _sprite.sprite_frames.get_frame_duration(animation, i) / fps
 	return maxf(duration, 0.05)
-
-
-func heal(amount: int) -> void:
-	if _dead or _health >= MAX_HEALTH:
-		return
-	_health = mini(_health + amount, MAX_HEALTH)
-	health_changed.emit(_health, MAX_HEALTH)
 
 
 func get_health() -> int:

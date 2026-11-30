@@ -48,7 +48,7 @@ func _physics_process(_delta: float) -> void:
 
 	var distance_x: float = absf(_player.global_position.x - _boss.global_position.x)
 	var distance_y: float = absf(_player.global_position.y - _boss.global_position.y)
-	if distance_x <= MetalScarf.DETECT_RANGE and distance_y <= 140.0:
+	if distance_x <= _boss.detect_range and distance_y <= 140.0:
 		_start_boss_intro()
 
 
@@ -105,8 +105,12 @@ func _on_player_attack_started(step: int) -> void:
 
 
 func _on_player_attack_hit(body: Node2D) -> void:
-	if body is MetalScarf and is_instance_valid(body):
-		body.take_damage(_attack_damage)
+	if not is_instance_valid(body):
+		return
+	# Vale para Metal Scarf y para cualquier enemigo (p. ej. Slasher) que
+	# exponga take_damage y pertenezca al grupo "enemy".
+	if body.is_in_group("enemy") and body.has_method("take_damage"):
+		body.call("take_damage", _attack_damage)
 
 
 func _on_boss_health_changed(current: int, maximum: int) -> void:
