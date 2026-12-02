@@ -1,0 +1,13 @@
+~ slasher_encuentro
+Narrador: Entre la maleza, una figura con lanza bloquea el paso.
+Scarf: ¿Qué... qué es esa cosa?
+Scarf: Su lanza brilla con el mismo metal retorcido del collar.
+Scarf: Es otro de los inventos del virus. No pienso dejar que me detenga.
+=> END
+
+~ slasher_derrota
+Narrador: El Slasher cae y su lanza se apaga.
+Scarf: ¿Qué es lo que está causando todo esto?
+Scarf: El virus consumió el color del pueblo, pero esto es distinto.
+Scarf: Alguien lo está dirigiendo. Y por lo que veo, al parecer hay más.
+=> END

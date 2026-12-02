@@ -64,11 +64,20 @@ func _process(_delta: float) -> void:
 		progress.visible = not dialogue_label.is_typing and dialogue_line.responses.size() == 0 and not dialogue_line.has_tag("voice")
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
-		get_viewport().set_input_as_handled()
-		_skip_all()
+func _input(event: InputEvent) -> void:
+	if not event is InputEventKey:
 		return
+	# Tab llega antes a la navegación de foco de la UI, por eso se atrapa aquí.
+	# Se miran keycode y physical_keycode para funcionar con cualquier teclado.
+	if not event.pressed or event.echo:
+		return
+	if event.keycode != KEY_TAB and event.physical_keycode != KEY_TAB:
+		return
+	get_viewport().set_input_as_handled()
+	_skip_all()
+
+
+func _unhandled_input(event: InputEvent) -> void:
 	if will_block_other_input:
 		get_viewport().set_input_as_handled()
 
@@ -85,6 +94,8 @@ func _notification(what: int) -> void:
 func start(with_dialogue_resource: DialogueResource = null, cue: String = "", extra_game_states: Array = []) -> void:
 	temporary_game_states = [self] + extra_game_states
 	is_waiting_for_input = false
+	_skipping = false
+	skip_button.disabled = false
 	if is_instance_valid(with_dialogue_resource):
 		dialogue_resource = with_dialogue_resource
 	if not cue.is_empty():
@@ -154,6 +165,8 @@ func _on_mutated(mutation: Dictionary) -> void:
 
 
 func _on_balloon_gui_input(event: InputEvent) -> void:
+	if not is_instance_valid(dialogue_line):
+		return
 	if dialogue_label.is_typing:
 		var mouse_was_clicked: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_pressed()
 		var skip_button_was_pressed: bool = event.is_action_pressed(skip_action)
@@ -197,3 +210,8 @@ func _skip_all() -> void:
 		var next_id: String = dialogue_line.next_id
 		guard += 1
 		await next(next_id)
+
+	# Si se alcanzó el límite de seguridad, el globo sigue vivo: se rearma.
+	if is_instance_valid(dialogue_line):
+		_skipping = false
+		skip_button.disabled = false

@@ -1,16 +1,18 @@
 class_name Player2
 extends Player
 
-## Segunda jugadora: ataca en horizontal, arriba y abajo según el cursor.
-## No tiene combo de cuatro golpes: cada clic es un ataque. Conserva toda su
-## velocidad mientras ataca y su dash especial la vuelve invulnerable y le
-## permite atravesar enemigos.
+## Segunda jugadora: ataca en horizontal, arriba y abajo según la dirección
+## que mira o las teclas de dirección. No tiene combo: cada clic/G es un
+## ataque. Conserva su velocidad al atacar y su dash atraviesa enemigos con
+## invulnerabilidad y cooldown. La animación special_dash queda reservada para
+## un futuro dash cargado.
 ##
 ## Hereda de Player la vida, el daño, la muerte, el bloqueo por diálogo, las
 ## señales y la cámara. Aquí solo vive lo que la diferencia del jugador 1.
 
 enum AttackDir { HORIZONTAL, UP, DOWN }
 
+const P2_MAX_SPEED: float = 300.0
 const P2_ATTACK_SPEED_SCALE: float = 1.5
 const P2_ATTACK_HIT_START_RATIO: float = 0.25
 const P2_ATTACK_HIT_END_RATIO: float = 0.70
@@ -31,18 +33,15 @@ const P2_DASH_INVULN_TIME: float = 0.55
 const P2_HALF_HEIGHT: float = 30.0
 
 const WALK_ANIMATION: StringName = &"walk"
-const SPECIAL_DASH_ANIMATION: StringName = &"special_dash"
 const NORMAL_DASH_ANIMATION: StringName = &"dash"
+# Reservada para un futuro dash cargado.
+const SPECIAL_DASH_ANIMATION: StringName = &"special_dash"
 const HIT_ANIMATION: StringName = &"hit"
 const DEATH_ANIMATION: StringName = &"death"
 const HORIZONTAL_ATTACK_ANIMATION: StringName = &"attack1"
 const UP_ATTACK_GROUND_ANIMATION: StringName = &"idle_up_attack"
 const UP_ATTACK_AIR_ANIMATION: StringName = &"jump_up_attack"
 const DOWN_ATTACK_ANIMATION: StringName = &"jump_down_attack"
-
-# Cono usado para decidir la dirección del ataque con el cursor.
-const AIM_VERTICAL_RATIO: float = 0.75
-const AIM_ORIGIN_OFFSET: Vector2 = Vector2(0.0, -10.0)
 
 var _p2_attack_dir: AttackDir = AttackDir.HORIZONTAL
 
@@ -61,15 +60,14 @@ func _try_attack() -> void:
 		return
 	if _attack_time > 0.0:
 		return
-	_start_directional_attack(_direction_from_cursor())
+	_start_directional_attack(_direction_from_input())
 
 
-func _direction_from_cursor() -> AttackDir:
-	var aim: Vector2 = (
-		get_global_mouse_position() - (global_position + AIM_ORIGIN_OFFSET)
-	)
-	if absf(aim.y) > absf(aim.x) * AIM_VERTICAL_RATIO:
-		return AttackDir.UP if aim.y < 0.0 else AttackDir.DOWN
+func _direction_from_input() -> AttackDir:
+	if Input.is_action_pressed("move_up"):
+		return AttackDir.UP
+	if Input.is_action_pressed("move_down") and not is_on_floor():
+		return AttackDir.DOWN
 	return AttackDir.HORIZONTAL
 
 
@@ -177,6 +175,15 @@ func _apply_attack_movement(dir: float, delta: float) -> void:
 	_apply_horizontal(dir, is_on_floor(), delta)
 
 
+func _apply_horizontal(dir: float, on_floor: bool, delta: float) -> void:
+	var accel: float = GROUND_ACCEL if on_floor else AIR_ACCEL
+	var friction: float = GROUND_FRICTION if on_floor else AIR_FRICTION
+	if not is_zero_approx(dir):
+		velocity.x = move_toward(velocity.x, dir * P2_MAX_SPEED, accel * delta)
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, friction * delta)
+
+
 # --- Dash especial ---------------------------------------------------------
 
 
@@ -247,7 +254,7 @@ func _update_visuals(now_floor: bool, _delta: float) -> void:
 	_sprite.flip_h = _facing < 0
 
 	if _dash_time > 0.0:
-		_set_animation(SPECIAL_DASH_ANIMATION)
+		_set_animation(NORMAL_DASH_ANIMATION)
 		return
 
 	if _hit_anim_time > 0.0:
@@ -270,7 +277,7 @@ func _update_visuals(now_floor: bool, _delta: float) -> void:
 	var speed: float = absf(velocity.x)
 	if speed > 25.0:
 		_idle_time = 0.0
-		_sprite.speed_scale = clampf(speed / MAX_SPEED, 0.55, 1.7)
+		_sprite.speed_scale = clampf(speed / P2_MAX_SPEED, 0.55, 1.7)
 		_set_animation(WALK_ANIMATION)
 	else:
 		_sprite.speed_scale = 1.0

@@ -41,9 +41,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -250.0
-offset_top = -230.0
+offset_top = -320.0
 offset_right = 250.0
-offset_bottom = 230.0
+offset_bottom = 320.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_ajustes")
@@ -63,6 +63,63 @@ theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 34
 text = "AJUSTES"
 horizontal_alignment = 1
+
+[node name="CollisionTitle" type="Label" parent="PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.95)
+theme_override_font_sizes/font_size = 22
+text = "COLISIONES (DEPURACIÓN)"
+
+[node name="CollisionHint" type="Label" parent="PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.6)
+theme_override_font_sizes/font_size = 14
+text = "Resalta las formas de colisión durante la partida."
+autowrap_mode = 2
+
+[node name="ShowCollisionsCheck" type="CheckBox" parent="PanelContainer/VBoxContainer"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.95)
+theme_override_font_sizes/font_size = 20
+text = "Mostrar colisiones"
+
+[node name="CollisionGrid" type="GridContainer" parent="PanelContainer/VBoxContainer"]
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 18
+
+[node name="TerrainCheck" type="CheckBox" parent="PanelContainer/VBoxContainer/CollisionGrid"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 1, 1, 0.9)
+theme_override_font_sizes/font_size = 18
+text = "Terreno"
+
+[node name="PlayerCheck" type="CheckBox" parent="PanelContainer/VBoxContainer/CollisionGrid"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 1, 1, 0.9)
+theme_override_font_sizes/font_size = 18
+text = "Personaje"
+
+[node name="EnemiesCheck" type="CheckBox" parent="PanelContainer/VBoxContainer/CollisionGrid"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 1, 1, 0.9)
+theme_override_font_sizes/font_size = 18
+text = "Enemigos"
+
+[node name="AttacksCheck" type="CheckBox" parent="PanelContainer/VBoxContainer/CollisionGrid"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 1, 1, 0.9)
+theme_override_font_sizes/font_size = 18
+text = "Ataques"
 
 [node name="VolumeLabel" type="Label" parent="PanelContainer/VBoxContainer"]
 layout_mode = 2
@@ -104,4 +161,9 @@ text = "VOLVER"
 
 [connection signal="value_changed" from="PanelContainer/VBoxContainer/VolumeSlider" to="." method="_on_volume_slider_value_changed"]
 [connection signal="item_selected" from="PanelContainer/VBoxContainer/ModeOption" to="." method="_on_mode_option_item_selected"]
+[connection signal="toggled" from="PanelContainer/VBoxContainer/ShowCollisionsCheck" to="." method="_on_show_collisions_check_toggled"]
+[connection signal="toggled" from="PanelContainer/VBoxContainer/CollisionGrid/TerrainCheck" to="." method="_on_terrain_check_toggled"]
+[connection signal="toggled" from="PanelContainer/VBoxContainer/CollisionGrid/PlayerCheck" to="." method="_on_player_check_toggled"]
+[connection signal="toggled" from="PanelContainer/VBoxContainer/CollisionGrid/EnemiesCheck" to="." method="_on_enemies_check_toggled"]
+[connection signal="toggled" from="PanelContainer/VBoxContainer/CollisionGrid/AttacksCheck" to="." method="_on_attacks_check_toggled"]
 [connection signal="pressed" from="PanelContainer/VBoxContainer/CloseButton" to="." method="_on_close_button_pressed"]

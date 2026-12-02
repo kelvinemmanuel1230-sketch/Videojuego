@@ -1,7 +1,6 @@
 [gd_scene format=4 uid="uid://bgtsu3kyrdo5o"]
 
 [ext_resource type="Script" uid="uid://cjg31662rudhk" path="res://scripts/game.gd" id="1_game"]
-[ext_resource type="PackedScene" uid="uid://cyuumygtxnh5e" path="res://scenes/player_2.tscn" id="2_player"]
 [ext_resource type="Texture2D" uid="uid://b5d5ki67v6cu8" path="res://assets/night_forest.png" id="2_tefeu"]
 [ext_resource type="Texture2D" uid="uid://s8w6r06hor0a" path="res://assets/tilesets.png" id="3_o6xl0"]
 [ext_resource type="Texture2D" uid="uid://tpc1igk0prv0" path="res://assets/trees/tree1.png" id="4_o6xl0"]
@@ -9,11 +8,15 @@
 [ext_resource type="Texture2D" uid="uid://mkwi8bujsvk7" path="res://assets/trees/tree2.png" id="6_choun"]
 [ext_resource type="PackedScene" uid="uid://c7otjv07lqjcm" path="res://scenes/menu_pausa.tscn" id="8_tipki"]
 [ext_resource type="PackedScene" uid="uid://ch5a7yhrntrhy" path="res://scenes/character_menu.tscn" id="9_menu"]
+[ext_resource type="PackedScene" uid="uid://4tmge11mf3ef" path="res://scenes/player.tscn" id="9_ya4ey"]
 [ext_resource type="PackedScene" uid="uid://crwef0aahuen8" path="res://scenes/boss1.tscn" id="10_boss"]
 [ext_resource type="PackedScene" uid="uid://c1qhf15tvjkeg" path="res://scenes/slasher.tscn" id="11_slasher"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_death"]
 size = Vector2(7095, 220)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cave"]
+size = Vector2(500, 760)
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_tipki"]
 texture = ExtResource("3_o6xl0")
@@ -219,8 +222,15 @@ position = Vector2(3300, 560)
 [node name="metal_scarf" parent="Enemies" unique_id=438313264 instance=ExtResource("10_boss")]
 position = Vector2(4156, 580)
 
-[node name="Player" parent="." unique_id=34838528 instance=ExtResource("2_player")]
-position = Vector2(-283, 557)
+[node name="CaveTrigger" type="Area2D" parent="." unique_id=1523678941]
+position = Vector2(5350, 480)
+collision_layer = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CaveTrigger" unique_id=1523678942]
+shape = SubResource("RectangleShape2D_cave")
+
+[node name="Player" parent="." unique_id=34838528 instance=ExtResource("9_ya4ey")]
+position = Vector2(-273, 563)
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1275163179]
 

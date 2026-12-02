@@ -33,8 +33,18 @@ func _on_reset_button_pressed() -> void:
 
 func _on_menu_button_pressed() -> void:
 	get_tree().paused = false
+	# Guarda la posicion y el progreso antes de volver al menu principal.
+	var game := get_tree().get_first_node_in_group("game")
+	if game != null and game.has_method("save_current_state"):
+		game.call("save_current_state")
+	SaveManager.leave_active_game()
 	get_tree().change_scene_to_file("res://scenes/menu_inicio.tscn")
 
 
 func _on_exit_button_pressed() -> void:
+	# El nivel muestra el dialogo "Guardar y salir".
+	var game := get_tree().get_first_node_in_group("game")
+	if game != null and game.has_method("show_save_quit_dialog"):
+		game.call("show_save_quit_dialog")
+		return
 	get_tree().quit()

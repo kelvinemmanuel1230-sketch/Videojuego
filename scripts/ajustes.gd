@@ -13,6 +13,11 @@ const DEFAULT_MODE: int = DisplayServer.WINDOW_MODE_FULLSCREEN
 
 @onready var _volume_slider: HSlider = $PanelContainer/VBoxContainer/VolumeSlider
 @onready var _mode_option: OptionButton = $PanelContainer/VBoxContainer/ModeOption
+@onready var _show_collisions_check: CheckBox = $PanelContainer/VBoxContainer/ShowCollisionsCheck
+@onready var _terrain_check: CheckBox = $PanelContainer/VBoxContainer/CollisionGrid/TerrainCheck
+@onready var _player_check: CheckBox = $PanelContainer/VBoxContainer/CollisionGrid/PlayerCheck
+@onready var _enemies_check: CheckBox = $PanelContainer/VBoxContainer/CollisionGrid/EnemiesCheck
+@onready var _attacks_check: CheckBox = $PanelContainer/VBoxContainer/CollisionGrid/AttacksCheck
 
 var _applying: bool = false
 
@@ -35,6 +40,11 @@ func _ready() -> void:
 	_applying = true
 	_volume_slider.value = volume
 	_mode_option.selected = _mode_option.get_item_index(mode)
+	_show_collisions_check.button_pressed = CollisionDebug.enabled
+	_terrain_check.button_pressed = CollisionDebug.show_terrain
+	_player_check.button_pressed = CollisionDebug.show_player
+	_enemies_check.button_pressed = CollisionDebug.show_enemies
+	_attacks_check.button_pressed = CollisionDebug.show_attacks
 	_applying = false
 	_apply_volume(volume)
 
@@ -67,6 +77,11 @@ func _save() -> void:
 	var config := ConfigFile.new()
 	config.set_value(SAVE_SECTION, KEY_VOLUME, _volume_slider.value)
 	config.set_value(SAVE_SECTION, KEY_WINDOW_MODE, _mode_option.get_item_id(_mode_option.selected))
+	config.set_value(CollisionDebug.SETTINGS_SECTION, CollisionDebug.KEY_ENABLED, CollisionDebug.enabled)
+	config.set_value(CollisionDebug.SETTINGS_SECTION, CollisionDebug.KEY_TERRAIN, CollisionDebug.show_terrain)
+	config.set_value(CollisionDebug.SETTINGS_SECTION, CollisionDebug.KEY_PLAYER, CollisionDebug.show_player)
+	config.set_value(CollisionDebug.SETTINGS_SECTION, CollisionDebug.KEY_ENEMIES, CollisionDebug.show_enemies)
+	config.set_value(CollisionDebug.SETTINGS_SECTION, CollisionDebug.KEY_ATTACKS, CollisionDebug.show_attacks)
 	config.save(SAVE_PATH)
 
 
@@ -81,6 +96,41 @@ func _on_mode_option_item_selected(_index: int) -> void:
 	if _applying:
 		return
 	_apply_window_mode(_mode_option.get_item_id(_mode_option.selected))
+	_save()
+
+
+func _on_show_collisions_check_toggled(toggled_on: bool) -> void:
+	if _applying:
+		return
+	CollisionDebug.enabled = toggled_on
+	_save()
+
+
+func _on_terrain_check_toggled(toggled_on: bool) -> void:
+	if _applying:
+		return
+	CollisionDebug.show_terrain = toggled_on
+	_save()
+
+
+func _on_player_check_toggled(toggled_on: bool) -> void:
+	if _applying:
+		return
+	CollisionDebug.show_player = toggled_on
+	_save()
+
+
+func _on_enemies_check_toggled(toggled_on: bool) -> void:
+	if _applying:
+		return
+	CollisionDebug.show_enemies = toggled_on
+	_save()
+
+
+func _on_attacks_check_toggled(toggled_on: bool) -> void:
+	if _applying:
+		return
+	CollisionDebug.show_attacks = toggled_on
 	_save()
 
 

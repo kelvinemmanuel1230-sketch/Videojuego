@@ -9,10 +9,15 @@ extends Node
 signal color_restored
 signal css_unlocked
 
-const SAVE_PATH: String = "user://color_state.cfg"
-const SAVE_SECTION: StringName = &"collar"
-const KEY_HAS_COLOR: StringName = &"has_color"
-const KEY_CSS_AVAILABLE: StringName = &"css_available"
+## Código que deja el jefe al morir. El jugador debe escribirlo en el collar.
+const CSS_CODE: String = "/* Collar v1.0 — restauración de color */\n" + \
+	"body {\n" + \
+	"  background-color: #2FBDFF;\n" + \
+	"  color: #222034;\n" + \
+	"}\n\n" + \
+	".cielo  { background-color: #2FBDFF; }\n" + \
+	".pasto  { background-color: #78CB2C; }\n" + \
+	".tierra { background-color: #874920; }"
 
 var has_color: bool = false
 var css_available: bool = false
@@ -24,7 +29,7 @@ var _saturation: float = 0.0
 func _ready() -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://shaders/monochrome.gdshader")
-	_load_state()
+	sync_from_save()
 	_saturation = 1.0 if has_color else 0.0
 	_material.set_shader_parameter("saturation", _saturation)
 
@@ -55,8 +60,20 @@ func unlock_css() -> void:
 	if css_available:
 		return
 	css_available = true
-	_save_state()
+	SaveManager.set_color_state(css_available, has_color)
+	SaveManager.save_active()
 	css_unlocked.emit()
+
+
+## Comprueba el código escrito a mano. La comparación ignora comentarios,
+## espacios, saltos de línea y mayúsculas, para no castigar el formato.
+func try_insert_css(text: String) -> bool:
+	if not css_available or has_color:
+		return false
+	if _normalize_css(text) != _normalize_css(CSS_CODE):
+		return false
+	insert_css()
+	return true
 
 
 ## El jugador inserta el código desde el menú del collar con la tecla E.
@@ -64,7 +81,8 @@ func insert_css() -> void:
 	if not css_available or has_color:
 		return
 	has_color = true
-	_save_state()
+	SaveManager.set_color_state(css_available, has_color)
+	SaveManager.save_active()
 
 	var tween: Tween = create_tween()
 	tween.tween_method(_set_saturation, _saturation, 1.0, 1.2)
@@ -78,16 +96,26 @@ func _set_saturation(value: float) -> void:
 		_material.set_shader_parameter("saturation", value)
 
 
-func _load_state() -> void:
-	var config := ConfigFile.new()
-	if config.load(SAVE_PATH) != OK:
+func _normalize_css(text: String) -> String:
+	var normalized := text.replace("\r\n", "\n").replace("\r", "\n")
+	var comments := RegEx.new()
+	comments.compile("(?s)/\\*.*?\\*/")
+	normalized = comments.sub(normalized, "", true)
+	var spaces := RegEx.new()
+	spaces.compile("\\s+")
+	normalized = spaces.sub(normalized, "", true)
+	# El punto y coma final antes de "}" es opcional en CSS.
+	normalized = normalized.replace(";}", "}")
+	return normalized.to_lower()
+
+
+## Aplica el estado de color de la partida activa. Se llama al cargar un slot.
+func sync_from_save() -> void:
+	if not SaveManager.has_active_game():
 		return
-	has_color = config.get_value(SAVE_SECTION, KEY_HAS_COLOR, false)
-	css_available = config.get_value(SAVE_SECTION, KEY_CSS_AVAILABLE, false) or has_color
-
-
-func _save_state() -> void:
-	var config := ConfigFile.new()
-	config.set_value(SAVE_SECTION, KEY_HAS_COLOR, has_color)
-	config.set_value(SAVE_SECTION, KEY_CSS_AVAILABLE, css_available)
-	config.save(SAVE_PATH)
+	css_available = SaveManager.get_css_available()
+	has_color = SaveManager.get_has_color()
+	_saturation = 1.0 if has_color else 0.0
+	if _material != null:
+		_material.set_shader_parameter("saturation", _saturation)
+	call_deferred("_apply_to_world")

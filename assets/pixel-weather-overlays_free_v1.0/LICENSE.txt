@@ -1,0 +1,22 @@
+Pixel Art Weather Overlays - Free Pack (v1.0)
+License Terms
+
+YOU CAN:
+- Use these assets in unlimited personal and commercial games, videos,
+  streams, and prototypes.
+- Edit, recolor, resize, or modify the PNGs and .aseprite source files
+  to fit your project.
+
+YOU CANNOT:
+- Resell, redistribute, or repackage these assets (as-is or modified)
+  as a standalone asset pack, sprite sheet collection, or template.
+- Claim original authorship of the pack.
+- Use these assets in NFTs/blockchain projects or for training AI/ML
+  models.
+
+CREDIT:
+Credit is optional, though always appreciated. If you would like to
+credit the pack, you can use:
+"Pixel Art Weather Overlays by ww0nderful (https://ww0nderful.itch.io/)"
+
+These assets are provided "as is", without warranty of any kind.

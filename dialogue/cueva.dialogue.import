@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://c6am1mllibaln"
+path="res://.godot/imported/cueva.dialogue-042ae91118112912bac5d42e73ef9fd1.tres"
+
+[deps]
+
+source_file="res://dialogue/cueva.dialogue"
+dest_files=["res://.godot/imported/cueva.dialogue-042ae91118112912bac5d42e73ef9fd1.tres"]
+
+[params]
+
+defaults=true
