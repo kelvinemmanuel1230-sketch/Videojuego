@@ -19,6 +19,10 @@ const TURN_ANIMATION: StringName = &"turn"
 @onready var _spear_hitbox: Area2D = $SpearHitbox
 @onready var _spear_shape: CollisionShape2D = $SpearHitbox/CollisionShape2D
 
+const WALK_SFX := preload("res://sounds/sfx/character/walk_1.mp3")
+var _walk_sfx: AudioStreamPlayer2D
+var _walk_cd: float = 0.0
+
 var _pending_facing: int = -1
 var _sprite_base_x: float = 0.0
 var _spear_base_x: float = 0.0
@@ -31,6 +35,12 @@ func _ready() -> void:
 	_spear_base_x = _spear_shape.position.x
 	_set_spear(false)
 	_set_facing(_facing)
+	_walk_sfx = AudioStreamPlayer2D.new()
+	_walk_sfx.bus = &"SFX"
+	_walk_sfx.stream = WALK_SFX
+	_walk_sfx.max_distance = 1200.0
+	_walk_sfx.attenuation = 1.0
+	add_child(_walk_sfx)
 
 
 func _update_state(delta: float) -> void:
@@ -73,6 +83,7 @@ func _do_chase(delta: float) -> void:
 		return
 	_move_toward_player(chase_speed, delta)
 	_set_animation(run_animation)
+	_update_walk_sfx(delta)
 	if _attack_cd <= 0.0 and _player_in_vertical_range() and _horizontal_distance() <= attack_range:
 		_start_windup()
 
@@ -213,3 +224,14 @@ func _do_down(delta: float) -> void:
 
 func _on_die() -> void:
 	_set_spear(false)
+
+
+func _update_walk_sfx(delta: float) -> void:
+	_walk_cd = maxf(_walk_cd - delta, 0.0)
+	if is_on_floor() == false or absf(velocity.x) < 20.0 or _walk_cd > 0.0:
+		return
+	_walk_cd = 0.32
+	if _walk_sfx:
+		_walk_sfx.stream = WALK_SFX
+		_walk_sfx.volume_db = -6.0
+		_walk_sfx.play()

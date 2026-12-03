@@ -21,6 +21,7 @@ SaveManager="*res://scripts/save_manager.gd"
 DialogueManager="*uid://c3rodes2l3gxb"
 ColorSystem="*uid://6a1elklasvz4u"
 CollisionDebug="*uid://c4c73od4yeect"
+UiSounds="*res://scripts/audio/ui_sounds.gd"
 
 [dialogue_manager]
 

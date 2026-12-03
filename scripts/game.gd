@@ -13,8 +13,8 @@ const SLASHER_INTRO_CUE: String = "slasher_encuentro"
 const SLASHER_DEFEAT_CUE: String = "slasher_derrota"
 const CAVE_DIALOGUE = preload("res://dialogue/cueva.dialogue")
 const CAVE_CUE: String = "cueva_temblor"
-const SLASHER_INTRO_RANGE: float = 300.0
-const COMBO_DAMAGE: Array[int] = [1, 1, 1, 2]
+const SLASHER_INTRO_RANGE: float = 180.0
+const COMBO_DAMAGE: Array[int] = [1, 2]
 const BOSS_ID: String = "metal_scarf"
 ## Autoguardado temporal de posicion y progreso.
 const AUTOSAVE_INTERVAL: float = 600.0
@@ -43,6 +43,11 @@ var _cave_started: bool = false
 var _attack_damage: int = 1
 var _autosave_timer: Timer
 var _quit_dialog: ConfirmationDialog
+var _boss_music: AudioStreamPlayer
+var _boss_music_tween: Tween
+const BOSS_THEME := preload("res://sounds/music/bosses/boss1/metal_scarf_theme.mp3")
+var _slasher_intro_focus_pending: bool = false
+var _slasher_prev_camera: Camera2D = null
 
 
 func _ready() -> void:
@@ -62,6 +67,7 @@ func _ready() -> void:
 	_player.died.connect(_on_player_died)
 	_player.attack_started.connect(_on_player_attack_started)
 	_player.attack_hit.connect(_on_player_attack_hit)
+	_player.dash_started.connect(_on_player_dash_started)
 
 	_slasher.defeated.connect(_on_slasher_defeated)
 	_cave_trigger.body_entered.connect(_on_cave_trigger_body_entered)
@@ -85,6 +91,7 @@ func _ready() -> void:
 
 	_cave_started = SaveManager.is_cave_seen()
 
+	_setup_boss_music()
 	_update_health_bar(_player.get_health(), _player.get_max_health())
 	_start_autosave()
 
@@ -121,6 +128,7 @@ func _setup_quit_dialog() -> void:
 	_quit_dialog.process_mode = Node.PROCESS_MODE_ALWAYS
 	_quit_dialog.confirmed.connect(_on_save_and_quit_confirmed)
 	add_child(_quit_dialog)
+	UiSounds.wire_dialog(_quit_dialog)
 
 
 func _notification(what: int) -> void:
@@ -135,6 +143,7 @@ func show_save_quit_dialog() -> void:
 		return
 	if _quit_dialog.visible:
 		return
+	UiSounds.play_alert()
 	_quit_dialog.popup_centered()
 
 
@@ -213,13 +222,17 @@ func _check_slasher_intro() -> void:
 
 func _start_slasher_intro() -> void:
 	_slasher_intro_started = true
+	_slasher_intro_focus_pending = true
 	_set_enemies_dialogue_paused(true)
 	_player.set_dialogue_locked(true)
+	_connect_slasher_intro_balloon()
 	DialogueManager.dialogue_ended.connect(_on_slasher_intro_ended, CONNECT_ONE_SHOT)
 	DialogueManager.show_dialogue_balloon(SLASHER_DIALOGUE, SLASHER_INTRO_CUE)
 
 
 func _on_slasher_intro_ended(_resource: DialogueResource) -> void:
+	_slasher_intro_focus_pending = false
+	_focus_camera_on_slasher(false)
 	_set_enemies_dialogue_paused(false)
 	if not _game_over:
 		_player.set_dialogue_locked(false)
@@ -258,6 +271,7 @@ func _on_boss_intro_ended(_resource: DialogueResource) -> void:
 	if _game_over:
 		return
 	_player.set_dialogue_locked(false)
+	_start_boss_music()
 	_boss.begin_approach()
 
 
@@ -273,6 +287,7 @@ func _start_boss_overload() -> void:
 	_set_enemies_dialogue_paused(true)
 	_player.set_dialogue_locked(true)
 	_focus_camera_on_boss(true)
+	_play_sfx(preload("res://sounds/sfx/bosses/phase2_introduction.mp3"), -4.0)
 	DialogueManager.dialogue_ended.connect(_on_boss_overload_ended, CONNECT_ONE_SHOT)
 	DialogueManager.show_dialogue_balloon(BOSS_DIALOGUE, BOSS_OVERLOAD_CUE)
 
@@ -323,6 +338,11 @@ func _on_player_attack_started(step: int) -> void:
 	_attack_damage = COMBO_DAMAGE[clampi(step, 1, COMBO_DAMAGE.size()) - 1]
 
 
+func _on_player_dash_started(_invulnerable: bool) -> void:
+	# El dash de Player 1 ahora también sirve como ataque al atravesar.
+	_attack_damage = 1
+
+
 func _on_player_attack_hit(body: Node2D) -> void:
 	if not is_instance_valid(body):
 		return
@@ -347,6 +367,7 @@ func _on_boss_defeated() -> void:
 	_boss_defeat_started = true
 	_boss_overload_active = false
 	_focus_camera_on_boss(false)
+	_stop_boss_music()
 	_set_enemies_dialogue_paused(true)
 	_player.set_dialogue_locked(true)
 	ColorSystem.unlock_css()
@@ -404,3 +425,97 @@ func _set_enemies_dialogue_paused(paused: bool) -> void:
 	for node in get_tree().get_nodes_in_group("enemy"):
 		if is_instance_valid(node) and node.has_method("set_dialogue_paused"):
 			node.call("set_dialogue_paused", paused)
+
+
+# --- Audio ------------------------------------------------------------------
+
+func _setup_boss_music() -> void:
+	_boss_music = AudioStreamPlayer.new()
+	_boss_music.bus = &"Music"
+	_boss_music.stream = BOSS_THEME
+	_boss_music.volume_db = -40.0
+	add_child(_boss_music)
+	var stream := BOSS_THEME as AudioStreamMP3
+	if stream:
+		stream.loop = true
+
+
+func _start_boss_music() -> void:
+	if _boss_music == null or _boss_defeat_started:
+		return
+	if _boss_music_tween:
+		_boss_music_tween.kill()
+	_boss_music.volume_db = -40.0
+	if not _boss_music.playing:
+		_boss_music.play()
+	_boss_music_tween = create_tween()
+	_boss_music_tween.tween_property(_boss_music, "volume_db", -6.0, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func _stop_boss_music() -> void:
+	if _boss_music == null or not _boss_music.playing:
+		return
+	if _boss_music_tween:
+		_boss_music_tween.kill()
+	_boss_music_tween = create_tween()
+	_boss_music_tween.tween_property(_boss_music, "volume_db", -40.0, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_boss_music_tween.tween_callback(_boss_music.stop)
+
+
+func _play_sfx(stream: AudioStream, volume_db: float = 0.0) -> void:
+	var p := AudioStreamPlayer.new()
+	p.bus = &"SFX"
+	p.stream = stream
+	p.volume_db = volume_db
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
+func _connect_slasher_intro_balloon() -> void:
+	await get_tree().process_frame
+	var balloon := get_tree().current_scene.find_child("PrologoBalloon", true, false)
+	if balloon == null:
+		balloon = get_tree().root.find_child("PrologoBalloon", true, false)
+	if balloon and balloon.has_signal("dialogue_line_shown") and not balloon.dialogue_line_shown.is_connected(_on_slasher_intro_line_shown):
+		balloon.dialogue_line_shown.connect(_on_slasher_intro_line_shown)
+
+
+func _on_slasher_intro_line_shown(index: int, _line: DialogueLine) -> void:
+	if not _slasher_intro_focus_pending:
+		return
+	# 2da etapa/línea del diálogo (índice 1)
+	if index == 1:
+		_slasher_intro_focus_pending = false
+		_focus_camera_on_slasher(true)
+
+
+func _focus_camera_on_slasher(focus: bool) -> void:
+	if focus:
+		_slasher_prev_camera = get_viewport().get_camera_2d()
+		if is_instance_valid(_slasher):
+			var cam := _slasher.get_node_or_null("Camera2D") as Camera2D
+			if cam == null:
+				cam = Camera2D.new()
+				cam.name = "IntroCamera2D"
+				cam.zoom = Vector2(4, 4)
+				cam.position_smoothing_enabled = true
+				cam.position_smoothing_speed = 8.0
+				_slasher.add_child(cam)
+			cam.enabled = true
+			cam.make_current()
+		return
+
+	if is_instance_valid(_slasher):
+		var cam := _slasher.get_node_or_null("Camera2D") as Camera2D
+		if cam and cam.name == "IntroCamera2D":
+			cam.enabled = false
+		elif cam:
+			cam.enabled = false
+	var player_cam := _player.get_node_or_null("Camera2D") as Camera2D
+	if player_cam:
+		player_cam.enabled = true
+		player_cam.make_current()
+	elif is_instance_valid(_slasher_prev_camera):
+		_slasher_prev_camera.make_current()
+	_slasher_prev_camera = null

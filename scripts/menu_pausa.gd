@@ -6,6 +6,8 @@ extends Control
 func pause() -> void:
 	get_tree().paused = not get_tree().paused
 	visible = get_tree().paused
+	if visible:
+		UiSounds.play_transition()
 
 
 func _input(event: InputEvent) -> void:
@@ -23,6 +25,7 @@ func _on_continue_button_pressed() -> void:
 
 
 func _on_ajustes_button_pressed() -> void:
+	UiSounds.play_transition()
 	_ajustes.open()
 
 

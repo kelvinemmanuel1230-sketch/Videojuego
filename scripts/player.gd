@@ -42,14 +42,14 @@ const COLLISION_MASK_NORMAL: int = 3
 const COLLISION_MASK_NO_ENEMIES: int = 1
 
 # --- Attack combo -----------------------------------------------------------
-const ATTACK_MAX_STEP: int = 4
+const ATTACK_MAX_STEP: int = 2
 const ATTACK_SPEED_SCALE: float = 2.0
 const ATTACK_COMBO_WINDOW: float = 0.45
 const ATTACK_HIT_START_RATIO: float = 0.25
 const ATTACK_HIT_END_RATIO: float = 0.70
 const ATTACK_HITBOX_X: float = 48.0
 const ATTACK_HITBOX_Y: float = -2.0
-const ATTACK_ANIMATIONS: Array = [&"attack1", &"attack2", &"attack3", &"attack4"]
+const ATTACK_ANIMATIONS: Array[StringName] = [&"attack1", &"attack2"]
 
 const JUMP_ANIMATION: StringName = &"jump"
 const FALL_ANIMATION: StringName = &"fall"
@@ -62,7 +62,7 @@ const HIT_2_ANIMATION: StringName = &"hit2"
 const HIT_COMBO_RESET_TIME: float = 1.0
 
 # --- Health -----------------------------------------------------------------
-const MAX_HEALTH: int = 10
+const MAX_HEALTH: int = 14
 const HURT_INVULN_TIME: float = 1.5
 
 ## Half of the collision box height; enemies compare it with the feet.
@@ -71,6 +71,14 @@ const HALF_HEIGHT: float = 43.0
 @onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var _attack_hitbox: Area2D = $AttackHitbox
 @onready var _attack_shape: CollisionShape2D = $AttackHitbox/CollisionShape2D
+
+const WALK_SFX := preload("res://sounds/sfx/character/walk_1.mp3")
+const SLASH_SFX := preload("res://sounds/sfx/weapons/slash.mp3")
+const JUMP_LAND_SFX := preload("res://sounds/sfx/character/jump_and_land.mp3")
+
+var _walk_sfx: AudioStreamPlayer2D
+var _action_sfx: AudioStreamPlayer2D
+var _walk_cd: float = 0.0
 
 var _coyote: float = 0.0
 var _buffer: float = 0.0
@@ -99,6 +107,7 @@ var _attack_queued: bool = false
 var _attack_combo_window: float = 0.0
 var _attack_hit_active: bool = false
 var _attack_hit_bodies: Array[Node2D] = []
+var _dash_hit_bodies: Array[Node2D] = []
 var _attack_move_pulse_time: float = 0.0
 var _attack_move_enabled: bool = true
 var _attack_shape_base_pos: Vector2 = Vector2.ZERO
@@ -111,6 +120,7 @@ func _ready() -> void:
 	_sprite_base_pos = _sprite.position
 	_attack_hitbox.monitoring = false
 	_attack_shape.disabled = true
+	_setup_audio()
 	if _sprite.sprite_frames and _sprite.sprite_frames.has_animation(RUN_ANIMATION):
 		_sprite.play(RUN_ANIMATION)
 
@@ -154,6 +164,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if _attack_hit_active:
 		_check_attack_overlaps()
+	if _dash_time > 0.0:
+		_check_dash_hits()
 
 	var now_floor: bool = is_on_floor()
 	if now_floor and not _was_on_floor:
@@ -175,6 +187,8 @@ func _tick_timers(delta: float) -> void:
 		_invuln_dash_active = false
 		collision_mask = COLLISION_MASK_NORMAL
 	_dash_invuln_time = maxf(_dash_invuln_time - delta, 0.0)
+	if _dash_time > 0.0:
+		_dash_invuln_time = maxf(_dash_invuln_time, _dash_time)
 	_invuln = maxf(_invuln - delta, 0.0)
 	_no_cut = maxf(_no_cut - delta, 0.0)
 	_hit_anim_time = maxf(_hit_anim_time - delta, 0.0)
@@ -227,12 +241,14 @@ func _apply_attack_movement(dir: float, delta: float) -> void:
 		)
 
 
-func _try_jump() -> void:
+func _try_jump() -> bool:
 	if _buffer <= 0.0 or _coyote <= 0.0:
-		return
+		return false
 	velocity.y = JUMP_VELOCITY
 	_buffer = 0.0
 	_coyote = 0.0
+	_play_action_sfx(JUMP_LAND_SFX, -4.0)
+	return true
 
 
 func _cut_jump() -> void:
@@ -250,17 +266,14 @@ func _try_dash(dir: float, on_floor: bool) -> void:
 	_cancel_attack()
 	_dash_time = DASH_DURATION
 	_dash_cd = DASH_COOLDOWN
+	_dash_invuln_time = maxf(_dash_invuln_time, DASH_DURATION)
+	_invuln_dash_active = true
+	collision_mask = COLLISION_MASK_NO_ENEMIES
+	_dash_hit_bodies.clear()
 	velocity.x = float(_facing) * DASH_SPEED
 	if not on_floor:
 		velocity.y = maxf(velocity.y, 0.0)
-
-	var invulnerable: bool = _dash_invuln_available
-	if invulnerable:
-		_dash_invuln_available = false
-		_dash_invuln_time = DASH_INVULN_TIME
-		_invuln_dash_active = true
-		collision_mask = COLLISION_MASK_NO_ENEMIES
-	dash_started.emit(invulnerable)
+	dash_started.emit(true)
 
 
 # --- Attack combo -----------------------------------------------------------
@@ -272,15 +285,17 @@ func _try_attack() -> void:
 	if _attack_time > 0.0:
 		_attack_queued = true
 		return
-	if _attack_step > 0 and _attack_step < ATTACK_MAX_STEP and _attack_combo_window > 0.0:
+	if _attack_step > 0 and _attack_step < _max_attack_step() and _attack_combo_window > 0.0:
 		_start_attack(_attack_step + 1)
 		return
 	_start_attack(1)
 
 
 func _start_attack(step: int) -> void:
-	_attack_step = clampi(step, 1, ATTACK_MAX_STEP)
-	_attack_duration = _get_animation_duration(ATTACK_ANIMATIONS[_attack_step - 1]) / ATTACK_SPEED_SCALE
+	var max_step := _max_attack_step()
+	_attack_step = clampi(step, 1, max_step)
+	var anim := _attack_anim_for_step(_attack_step)
+	_attack_duration = _get_animation_duration(anim) / ATTACK_SPEED_SCALE
 	_attack_time = _attack_duration
 	_attack_queued = false
 	_attack_combo_window = 0.0
@@ -294,9 +309,24 @@ func _start_attack(step: int) -> void:
 	_set_attack_hitbox(false)
 	_sprite.speed_scale = ATTACK_SPEED_SCALE
 	_sprite.rotation = 0.0
-	_sprite.position.y = 0.0
-	_set_animation(ATTACK_ANIMATIONS[_attack_step - 1])
+	_sprite.position = Vector2(_sprite_base_pos.x * float(_facing), _sprite_base_pos.y)
+	_set_animation(anim)
+	_play_action_sfx(SLASH_SFX, -6.0)
 	attack_started.emit(_attack_step)
+
+
+func _max_attack_step() -> int:
+	var count := 0
+	for anim in ATTACK_ANIMATIONS:
+		if _sprite and _sprite.sprite_frames and _sprite.sprite_frames.has_animation(anim):
+			count += 1
+	return maxi(count, 1)
+
+
+func _attack_anim_for_step(step: int) -> StringName:
+	var max_step := _max_attack_step()
+	var idx := clampi(step - 1, 0, max_step - 1)
+	return ATTACK_ANIMATIONS[idx]
 
 
 func _advance_attack(delta: float) -> void:
@@ -310,7 +340,7 @@ func _advance_attack(delta: float) -> void:
 	_set_attack_hitbox(false)
 	_sprite.speed_scale = 1.0
 	if _attack_queued:
-		var next_step: int = 1 if _attack_step >= ATTACK_MAX_STEP else _attack_step + 1
+		var next_step: int = 1 if _attack_step >= _max_attack_step() else _attack_step + 1
 		_start_attack(next_step)
 	else:
 		_attack_combo_window = ATTACK_COMBO_WINDOW
@@ -561,3 +591,49 @@ func _set_animation(animation: StringName) -> void:
 	if _sprite.animation == animation and _sprite.is_playing():
 		return
 	_sprite.play(animation)
+
+
+# --- Audio ------------------------------------------------------------------
+
+func _setup_audio() -> void:
+	if _walk_sfx == null:
+		_walk_sfx = AudioStreamPlayer2D.new()
+		_walk_sfx.bus = &"SFX"
+		_walk_sfx.stream = WALK_SFX
+		_walk_sfx.max_distance = 1200.0
+		_walk_sfx.attenuation = 1.0
+		add_child(_walk_sfx)
+	if _action_sfx == null:
+		_action_sfx = AudioStreamPlayer2D.new()
+		_action_sfx.bus = &"SFX"
+		add_child(_action_sfx)
+
+
+func _play_action_sfx(stream: AudioStream, volume_db: float = 0.0) -> void:
+	if _action_sfx == null:
+		return
+	_action_sfx.stream = stream
+	_action_sfx.volume_db = volume_db
+	_action_sfx.play()
+
+
+func _update_walk_sfx(on_floor: bool, dir: float, delta: float) -> void:
+	_walk_cd = maxf(_walk_cd - delta, 0.0)
+	if not on_floor or _attack_time > 0.0 or _dash_time > 0.0 or is_zero_approx(dir) or absf(velocity.x) < 20.0:
+		return
+	if _walk_cd > 0.0:
+		return
+	_walk_cd = 0.32
+	if _walk_sfx:
+		_walk_sfx.stream = WALK_SFX
+		_walk_sfx.volume_db = -3.0
+		_walk_sfx.play()
+
+
+func _check_dash_hits() -> void:
+	for body in _attack_hitbox.get_overlapping_bodies():
+		if not is_instance_valid(body) or body in _dash_hit_bodies:
+			continue
+		if body.is_in_group("enemy"):
+			_dash_hit_bodies.append(body)
+			attack_hit.emit(body)

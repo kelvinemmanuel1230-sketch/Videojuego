@@ -33,12 +33,27 @@ func _ready() -> void:
 	_saturation = 1.0 if has_color else 0.0
 	_material.set_shader_parameter("saturation", _saturation)
 
+	get_tree().node_added.connect(_on_node_added)
 	get_tree().scene_changed.connect(_on_scene_changed)
 	call_deferred("_apply_to_world")
 
 
 func _on_scene_changed() -> void:
 	call_deferred("_apply_to_world")
+
+
+func _on_node_added(node: Node) -> void:
+	if _material == null or node == null:
+		return
+	if node.is_in_group("monochrome"):
+		_apply_recursive(node)
+		return
+	var p := node.get_parent()
+	while p != null:
+		if p.is_in_group("monochrome"):
+			_apply_recursive(node)
+			return
+		p = p.get_parent()
 
 
 func _apply_to_world() -> void:
@@ -111,10 +126,12 @@ func _normalize_css(text: String) -> String:
 
 ## Aplica el estado de color de la partida activa. Se llama al cargar un slot.
 func sync_from_save() -> void:
-	if not SaveManager.has_active_game():
-		return
-	css_available = SaveManager.get_css_available()
-	has_color = SaveManager.get_has_color()
+	if SaveManager.has_active_game():
+		css_available = SaveManager.get_css_available()
+		has_color = SaveManager.get_has_color()
+	else:
+		css_available = false
+		has_color = false
 	_saturation = 1.0 if has_color else 0.0
 	if _material != null:
 		_material.set_shader_parameter("saturation", _saturation)

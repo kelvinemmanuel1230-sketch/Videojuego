@@ -64,10 +64,14 @@ func get_spawn_position() -> Vector2:
 		return Vector2.ZERO
 	if _respawn_at_checkpoint:
 		_respawn_at_checkpoint = false
-		return _data.get("checkpoint_position", Vector2.ZERO)
+		return _get_checkpoint_position()
 	if bool(_data.get("has_saved_position", false)):
-		return _data.get("saved_position", Vector2.ZERO)
-	return _data.get("checkpoint_position", Vector2.ZERO)
+		return _to_vector2(_data.get("saved_position", Vector2.ZERO))
+	return _get_checkpoint_position()
+
+
+func _get_checkpoint_position() -> Vector2:
+	return _to_vector2(_data.get("checkpoint_position", Vector2.ZERO))
 
 
 # --- Ciclo de partida --------------------------------------------------------
@@ -250,3 +254,20 @@ func _flush() -> void:
 		return
 	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
 	saved.emit()
+
+
+func _to_vector2(value) -> Vector2:
+	if value is Vector2:
+		return value
+	if value is String:
+		var s := String(value).strip_edges()
+		if s.begins_with("(") and s.ends_with(")"):
+			s = s.substr(1, s.length() - 2)
+		var parts := s.split(",", false)
+		if parts.size() == 2:
+			return Vector2(float(parts[0].strip_edges()), float(parts[1].strip_edges()))
+	if value is Dictionary:
+		return Vector2(float(value.get("x", 0.0)), float(value.get("y", 0.0)))
+	if value is Array and value.size() >= 2:
+		return Vector2(float(value[0]), float(value[1]))
+	return Vector2.ZERO

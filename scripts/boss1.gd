@@ -22,16 +22,15 @@ const RAGE_KNOCKBACK: float = 720.0
 const RAGE_KNOCKBACK_UP: float = -420.0
 
 const PHASE2_MAX_HEALTH: int = 12
-const PHASE2_CHASE_SPEED: float = 120.0
-const PHASE2_ATTACK_SPEED: float = 320.0
-const PHASE2_ATTACK_COOLDOWN: float = 3.5
+const PHASE2_CHASE_SPEED: float = 95.0
+const PHASE2_ATTACK_SPEED: float = 230.0
+const PHASE2_ATTACK_COOLDOWN: float = 4.0
 
-const LASER_CHARGE_TIME: float = 0.45
-const LASER_FIRE_TIME: float = 0.55
+const LASER_CHARGE_TIME: float = 3.0
+const LASER_FIRE_TIME: float = 7.0
 const LASER_RECOVER_TIME: float = 0.35
 const LASER_DAMAGE: int = 2
-const LASER_LENGTH: float = 420.0
-const LASER_HEIGHT: float = 18.0
+const LASER_TRACK_DEG_PER_SEC: float = 55.0
 
 const ATTACK_ANIMATION: StringName = &"attack"
 const SPECIAL_ATTACK_ANIMATION: StringName = &"special_attack"
@@ -44,6 +43,9 @@ const SPECIAL_ATTACK_ANIMATION: StringName = &"special_attack"
 @onready var _laser_shape: CollisionShape2D = $LaserHitbox/CollisionShape2D
 @onready var _laser_beam: AnimatedSprite2D = $LaserHitbox/Beam
 
+const LASER_SFX := preload("res://sounds/sfx/abilities/laser_beam_sound.mp3")
+var _laser_sfx: AudioStreamPlayer2D
+
 var _combat_enabled: bool = false
 var _contact_cd: float = 0.0
 var _approach_time: float = 0.0
@@ -54,9 +56,10 @@ var _phase: int = 1
 var _rage_active: bool = false
 var _rage_done: bool = false
 var _laser_active: bool = false
-var _laser_damage_done: bool = false
+var _laser_angle_deg: float = 90.0
 
 var _laser_hitbox_base_pos: Vector2 = Vector2.ZERO
+var _laser_hitbox_base_scale: Vector2 = Vector2.ONE
 var _laser_shape_base_pos: Vector2 = Vector2.ZERO
 var _laser_beam_base_pos: Vector2 = Vector2.ZERO
 var _laser_beam_base_scale: Vector2 = Vector2.ONE
@@ -68,6 +71,7 @@ func _ready() -> void:
 	_attack_hitbox.monitoring = false
 	_attack_shape.disabled = true
 	_laser_hitbox_base_pos = _laser_hitbox.position
+	_laser_hitbox_base_scale = _laser_hitbox.scale
 	_laser_shape_base_pos = _laser_shape.position
 	_laser_beam_base_pos = _laser_beam.position
 	_laser_beam_base_scale = _laser_beam.scale
@@ -75,6 +79,10 @@ func _ready() -> void:
 	_laser_shape.disabled = true
 	_laser_beam.visible = false
 	_laser_beam.stop()
+	_laser_sfx = AudioStreamPlayer2D.new()
+	_laser_sfx.bus = &"SFX"
+	_laser_sfx.stream = LASER_SFX
+	add_child(_laser_sfx)
 
 
 func _tick_extra_timers(delta: float) -> void:
@@ -176,12 +184,12 @@ func _do_attack(delta: float) -> void:
 	_attack_time = maxf(_attack_time - delta, 0.0)
 	var elapsed: float = _attack_duration - _attack_time
 	var ratio: float = clampf(elapsed / maxf(_attack_duration, 0.001), 0.0, 1.0)
+	# Se queda en la posición donde ejecutó el ataque para abrir ventana de castigo.
+	velocity.x = move_toward(velocity.x, 0.0, 1600.0 * delta)
 	if ratio >= ATTACK_HIT_START_RATIO and ratio <= ATTACK_HIT_END_RATIO:
-		_move_toward_player(_current_attack_speed(), delta)
 		_set_attack_hitbox(true)
 		_attack_hitbox.position = Vector2(ATTACK_HITBOX_X * float(_facing), 6.0)
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, 1600.0 * delta)
 		_set_attack_hitbox(false)
 	if _attack_time <= 0.0:
 		_set_attack_hitbox(false)
@@ -271,28 +279,28 @@ func _current_attack_cooldown() -> float:
 
 
 func _start_laser() -> void:
-	var diff: float = _player.global_position.x - global_position.x
-	if not is_zero_approx(diff):
-		_set_facing(1 if diff > 0.0 else -1)
+	_laser_angle_deg = _get_laser_target_angle()
+	_update_laser_facing_from_angle()
 	_state = State.WINDUP
 	_state_time = LASER_CHARGE_TIME
 	_attack_cd = _current_attack_cooldown()
 	_damage_done = false
-	_laser_damage_done = false
 	_set_attack_hitbox(false)
 	_set_laser_active(false)
 	velocity = Vector2.ZERO
 	_set_animation(SPECIAL_ATTACK_ANIMATION)
+	_sync_laser_transform()
+	_play_laser_sfx()
 
 
 func _do_laser_windup(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, 1600.0 * delta)
 	_state_time = maxf(_state_time - delta, 0.0)
-	_sync_laser_transform(false)
+	_update_laser_aim(delta)
+	_set_animation(SPECIAL_ATTACK_ANIMATION)
 	if _state_time <= 0.0:
 		_state = State.LUNGE
 		_state_time = LASER_FIRE_TIME
-		_laser_damage_done = false
 		_set_laser_active(true)
 		_set_animation(SPECIAL_ATTACK_ANIMATION)
 
@@ -300,13 +308,14 @@ func _do_laser_windup(delta: float) -> void:
 func _do_laser_fire(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, 1600.0 * delta)
 	_state_time = maxf(_state_time - delta, 0.0)
-	_sync_laser_transform(true)
+	_update_laser_aim(delta)
 	_check_laser_hit()
 	if _state_time <= 0.0:
 		_set_laser_active(false)
 		_state = State.RECOVER
 		_state_time = LASER_RECOVER_TIME
 		_set_animation(idle_animation)
+		_stop_laser_sfx()
 
 
 func _set_laser_active(active: bool) -> void:
@@ -315,28 +324,71 @@ func _set_laser_active(active: bool) -> void:
 	_laser_shape.disabled = not active
 	_laser_beam.visible = active
 	if active:
-		_sync_laser_transform(true)
+		_sync_laser_transform()
 		_laser_beam.play(&"default")
 	else:
 		_laser_beam.stop()
+		_laser_hitbox.rotation = 0.0
+		_laser_hitbox.position = _laser_hitbox_base_pos
+		_laser_hitbox.scale = _laser_hitbox_base_scale
+		_laser_shape.position = _laser_shape_base_pos
+		_laser_beam.position = _laser_beam_base_pos
+		_laser_beam.scale = _laser_beam_base_scale
 
 
-func _sync_laser_transform(_active: bool) -> void:
+func _get_laser_target_angle() -> float:
+	# 0 = arriba, 90 = al frente, 180 = abajo, relativo al facing actual.
+	if _player == null or not is_instance_valid(_player):
+		return _laser_angle_deg
+	var origin := global_position + Vector2(_laser_hitbox_base_pos.x * float(_facing), _laser_hitbox_base_pos.y)
+	var to_player := _player.global_position - origin
+	var forward_x := to_player.x * float(_facing)
+	if forward_x < 0.001:
+		forward_x = 0.001
+	return clampf(rad_to_deg(atan2(to_player.y, forward_x)) + 90.0, 0.0, 180.0)
+
+
+func _update_laser_aim(delta: float) -> void:
+	_update_laser_facing_from_angle()
+	var target := _get_laser_target_angle()
+	var max_step := LASER_TRACK_DEG_PER_SEC * delta
+	_laser_angle_deg = move_toward(_laser_angle_deg, target, max_step)
+	_update_laser_facing_from_angle()
+	_sync_laser_transform()
+
+
+func _update_laser_facing_from_angle() -> void:
+	# El jefe solo voltea cuando el rayo cruza la vertical (90°).
+	if _player == null or not is_instance_valid(_player):
+		return
+	var diff: float = _player.global_position.x - global_position.x
+	if diff > 0.0 and _facing < 0 and _laser_angle_deg > 90.0:
+		_set_facing(1)
+		_laser_angle_deg = 180.0 - _laser_angle_deg
+	elif diff < 0.0 and _facing > 0 and _laser_angle_deg < 90.0:
+		_set_facing(-1)
+		_laser_angle_deg = 180.0 - _laser_angle_deg
+
+
+func _sync_laser_transform() -> void:
 	var dir: float = float(_facing)
 	_laser_hitbox.position = Vector2(_laser_hitbox_base_pos.x * dir, _laser_hitbox_base_pos.y)
-	_laser_shape.position = Vector2(_laser_shape_base_pos.x * dir, _laser_shape_base_pos.y)
-	_laser_beam.position = Vector2(_laser_beam_base_pos.x * dir, _laser_beam_base_pos.y)
-	_laser_beam.scale = Vector2(absf(_laser_beam_base_scale.x) * dir, _laser_beam_base_scale.y)
+	_laser_hitbox.scale = _laser_hitbox_base_scale
+	var rot := _laser_angle_deg - 90.0
+	if dir < 0.0:
+		rot = 180.0 - rot
+	_laser_hitbox.rotation_degrees = rot
+	_laser_shape.position = _laser_shape_base_pos
+	_laser_beam.position = _laser_beam_base_pos
+	_laser_beam.scale = _laser_beam_base_scale
 
 
 func _check_laser_hit() -> void:
-	if not _laser_active or _laser_damage_done or not _laser_hitbox.monitoring:
+	if not _laser_active or not _laser_hitbox.monitoring:
 		return
 	for body in _laser_hitbox.get_overlapping_bodies():
-		if body is Player:
+		if body is Player and not body.is_invulnerable():
 			body.hurt(global_position, LASER_DAMAGE)
-			_laser_damage_done = true
-			break
 
 
 func _set_attack_hitbox(active: bool) -> void:
@@ -381,6 +433,7 @@ func hold_idle() -> void:
 	_state = State.IDLE
 	_set_attack_hitbox(false)
 	_set_laser_active(false)
+	_stop_laser_sfx()
 	_set_animation(idle_animation)
 
 
@@ -397,6 +450,7 @@ func _on_damaged() -> void:
 
 
 func _on_die() -> void:
+	_stop_laser_sfx()
 	_set_attack_hitbox(false)
 	_set_laser_active(false)
 	_attack_shape.disabled = true
@@ -408,3 +462,16 @@ func _on_die() -> void:
 # --- Exclusivo de su muerte -------------------------------------------------
 
 
+
+
+func _play_laser_sfx() -> void:
+	if _laser_sfx == null:
+		return
+	_laser_sfx.stream = LASER_SFX
+	_laser_sfx.volume_db = -4.0
+	_laser_sfx.play()
+
+
+func _stop_laser_sfx() -> void:
+	if _laser_sfx and _laser_sfx.playing:
+		_laser_sfx.stop()

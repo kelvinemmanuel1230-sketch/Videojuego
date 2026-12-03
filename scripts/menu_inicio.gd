@@ -38,12 +38,15 @@ func _ready() -> void:
 	var stream := _music.stream as AudioStreamMP3
 	if stream != null:
 		stream.loop = true
+	if _music:
+		_music.bus = &"Music"
 	# En headless no hay dispositivo de audio; evitar crear un playback que fugue al salir.
 	if DisplayServer.get_name() != "headless":
 		_music.play()
 
 	_slots_panel.visible = false
 	_refresh_slots()
+	UiSounds.wire_dialog(_reset_confirm)
 	_play_button.grab_focus()
 
 
@@ -78,6 +81,7 @@ func _on_play_button_pressed() -> void:
 	_controls_panel.visible = false
 	_menu_panel.visible = false
 	_slots_panel.visible = true
+	UiSounds.play_transition()
 	_refresh_slots()
 	_slot_buttons[0].grab_focus()
 
@@ -85,6 +89,7 @@ func _on_play_button_pressed() -> void:
 func _on_slots_back_pressed() -> void:
 	_slots_panel.visible = false
 	_menu_panel.visible = true
+	UiSounds.play_transition()
 	_play_button.grab_focus()
 
 
@@ -134,9 +139,11 @@ func _on_reset_confirmed() -> void:
 
 func _on_controls_button_pressed() -> void:
 	_controls_panel.visible = not _controls_panel.visible
+	UiSounds.play_transition()
 
 
 func _on_ajustes_button_pressed() -> void:
+	UiSounds.play_transition()
 	_ajustes.open()
 
 

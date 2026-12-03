@@ -42,6 +42,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Mientras el editor tiene el foco, la E forma parte del código.
 	if visible and _input_code.has_focus():
 		return
+	UiSounds.play_alert()
 	_set_menu_visible(not visible)
 	get_viewport().set_input_as_handled()
 

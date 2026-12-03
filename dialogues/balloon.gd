@@ -1,6 +1,8 @@
 class_name PrologoBalloon extends CanvasLayer
 ## Globo de diálogo del prólogo, con fondo negro a pantalla completa.
 
+signal dialogue_line_shown(index: int, line: DialogueLine)
+
 @export var dialogue_resource: DialogueResource
 @export var start_from_cue: String = ""
 @export var auto_start: bool = false
@@ -41,6 +43,7 @@ var mutation_cooldown: Timer = Timer.new()
 @onready var black_background: ColorRect = $BlackBackground
 
 var _skipping: bool = false
+var _line_index: int = -1
 
 
 func _ready() -> void:
@@ -96,6 +99,7 @@ func start(with_dialogue_resource: DialogueResource = null, cue: String = "", ex
 	temporary_game_states = [self] + extra_game_states
 	is_waiting_for_input = false
 	_skipping = false
+	_line_index = -1
 	skip_button.disabled = false
 	if is_instance_valid(with_dialogue_resource):
 		dialogue_resource = with_dialogue_resource
@@ -112,6 +116,8 @@ func apply_dialogue_line() -> void:
 	is_waiting_for_input = false
 	balloon.focus_mode = Control.FOCUS_ALL
 	balloon.grab_focus()
+	_line_index += 1
+	dialogue_line_shown.emit(_line_index, dialogue_line)
 
 	character_label.visible = not dialogue_line.character.is_empty()
 	character_label.text = tr(dialogue_line.character, "dialogue")
@@ -174,6 +180,7 @@ func _on_balloon_gui_input(event: InputEvent) -> void:
 		var skip_button_was_pressed: bool = event.is_action_pressed(skip_action)
 		if mouse_was_clicked or skip_button_was_pressed:
 			get_viewport().set_input_as_handled()
+			UiSounds.play_click()
 			dialogue_label.skip_typing()
 			return
 
@@ -185,16 +192,20 @@ func _on_balloon_gui_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 	if event is InputEventMouseButton and event.is_pressed() and event.button_index == MOUSE_BUTTON_LEFT:
+		UiSounds.play_click()
 		next(dialogue_line.next_id)
 	elif event.is_action_pressed(next_action) and get_viewport().gui_get_focus_owner() == balloon:
+		UiSounds.play_click()
 		next(dialogue_line.next_id)
 
 
 func _on_responses_menu_response_selected(response: DialogueResponse) -> void:
+	UiSounds.play_click()
 	next(response.next_id)
 
 
 func _on_skip_button_pressed() -> void:
+	UiSounds.play_click()
 	_skip_all()
 
 

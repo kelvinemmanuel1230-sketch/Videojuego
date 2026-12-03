@@ -51,11 +51,13 @@ func _ready() -> void:
 
 func open() -> void:
 	visible = true
+	UiSounds.play_transition()
 	_volume_slider.grab_focus()
 
 
 func close() -> void:
 	visible = false
+	UiSounds.play_transition()
 
 
 func is_open() -> bool:
