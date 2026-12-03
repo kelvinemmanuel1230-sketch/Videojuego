@@ -137,6 +137,7 @@ layer = 100
 script = ExtResource("1_balloon")
 
 [node name="BlackBackground" type="ColorRect" parent="." unique_id=1787651817]
+visible = false
 mouse_filter = 2
 layout_mode = 3
 anchors_preset = 15

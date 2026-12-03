@@ -1,0 +1,52 @@
+[gd_scene format=3 uid="uid://dfvc0pq81qjqj"]
+
+[ext_resource type="Script" uid="uid://ddqren7vxpmy7" path="res://scripts/parallax_background.gd" id="1_g14j6"]
+[ext_resource type="Texture2D" uid="uid://deebios132snv" path="res://assets/gandalfhardcore/environment/GandalfHardcore FREE Platformer Assets/GandalfHardcore Background layers/Normal BG/GandalfHardcore Background layers_layer 5.png" id="2_vbegm"]
+[ext_resource type="Texture2D" uid="uid://dxvfc2doulr" path="res://assets/gandalfhardcore/environment/GandalfHardcore FREE Platformer Assets/GandalfHardcore Background layers/Normal BG/GandalfHardcore Background layers_layer 4.png" id="3_ehkex"]
+[ext_resource type="Texture2D" uid="uid://b40skdodjyhlr" path="res://assets/gandalfhardcore/environment/GandalfHardcore FREE Platformer Assets/GandalfHardcore Background layers/Normal BG/GandalfHardcore Background layers_layer 3.png" id="4_xersf"]
+[ext_resource type="Texture2D" uid="uid://57r0s6p8eu0w" path="res://assets/gandalfhardcore/environment/GandalfHardcore FREE Platformer Assets/GandalfHardcore Background layers/Normal BG/GandalfHardcore Background layers_layer 2.png" id="5_00tp4"]
+[ext_resource type="Texture2D" uid="uid://lnq1d0ddius6" path="res://assets/gandalfhardcore/environment/GandalfHardcore FREE Platformer Assets/GandalfHardcore Background layers/Normal BG/GandalfHardcore Background layers_layer 1.png" id="6_77dp3"]
+
+[node name="Node2D" type="Node2D" unique_id=296867601]
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="." unique_id=1807300852]
+script = ExtResource("1_g14j6")
+
+[node name="ParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground" unique_id=24292392]
+motion_scale = Vector2(0.5, 0.5)
+motion_mirroring = Vector2(1024, 0)
+
+[node name="GandalfHardcoreBackgroundLayersLayer5" type="Sprite2D" parent="ParallaxBackground/ParallaxLayer" unique_id=1142143742]
+texture = ExtResource("2_vbegm")
+centered = false
+
+[node name="ParallaxLayer2" type="ParallaxLayer" parent="ParallaxBackground" unique_id=1492413058]
+motion_scale = Vector2(0.7, 0.7)
+motion_mirroring = Vector2(1024, 0)
+
+[node name="GandalfHardcoreBackgroundLayersLayer4" type="Sprite2D" parent="ParallaxBackground/ParallaxLayer2" unique_id=925901191]
+texture = ExtResource("3_ehkex")
+centered = false
+
+[node name="ParallaxLayer3" type="ParallaxLayer" parent="ParallaxBackground" unique_id=1160793228]
+motion_mirroring = Vector2(1024, 0)
+
+[node name="GandalfHardcoreBackgroundLayersLayer3" type="Sprite2D" parent="ParallaxBackground/ParallaxLayer3" unique_id=1589242055]
+texture = ExtResource("4_xersf")
+centered = false
+
+[node name="ParallaxLayer4" type="ParallaxLayer" parent="ParallaxBackground" unique_id=194076952]
+motion_scale = Vector2(1.2, 1.2)
+motion_mirroring = Vector2(1024, 0)
+
+[node name="GandalfHardcoreBackgroundLayersLayer2" type="Sprite2D" parent="ParallaxBackground/ParallaxLayer4" unique_id=75875329]
+texture = ExtResource("5_00tp4")
+centered = false
+
+[node name="ParallaxLayer5" type="ParallaxLayer" parent="ParallaxBackground" unique_id=935853986]
+motion_scale = Vector2(1.5, 1.5)
+motion_mirroring = Vector2(1024, 0)
+
+[node name="GandalfHardcoreBackgroundLayersLayer1" type="Sprite2D" parent="ParallaxBackground/ParallaxLayer5" unique_id=1067249103]
+texture = ExtResource("6_77dp3")
+centered = false

@@ -5,7 +5,7 @@ extends Enemy
 ## abalanza. Dos golpes lo abaten; si no se remata en 4 s, se levanta curado.
 ## Aquí vive solo lo exclusivo del Slasher; lo común viene de Enemy.
 
-const LUNGE_SPEED: float = 420.0
+const LUNGE_SPEED: float = 340.0
 const LUNGE_ACCEL: float = 2400.0
 const WINDUP_TIME: float = 0.32
 const LUNGE_TIME: float = 0.34

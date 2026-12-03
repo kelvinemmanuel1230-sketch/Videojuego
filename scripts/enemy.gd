@@ -40,6 +40,7 @@ var _attack_cd: float = 0.0
 var _state_time: float = 0.0
 var _flash_time: float = 0.0
 var _damage_done: bool = false
+var _dialogue_paused: bool = false
 
 
 func _ready() -> void:
@@ -51,11 +52,24 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _dead or _player == null:
 		return
+	if _dialogue_paused:
+		velocity = Vector2.ZERO
+		_sprite.speed_scale = 1.0
+		_set_animation(idle_animation)
+		move_and_slide()
+		return
 	_tick_timers(delta)
 	_apply_gravity(delta)
 	_update_state(delta)
 	move_and_slide()
 	_after_move(delta)
+
+
+func set_dialogue_paused(paused: bool) -> void:
+	_dialogue_paused = paused
+	if paused:
+		velocity = Vector2.ZERO
+		_set_animation(idle_animation)
 
 
 # --- Bucle base --------------------------------------------------------------

@@ -559,8 +559,8 @@ animations = [{
 }]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_1vclt"]
-radius = 7.0
-height = 58.0
+radius = 5.0
+height = 34.0
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_p2_attack"]
 size = Vector2(56, 70)
@@ -571,15 +571,12 @@ script = ExtResource("1_jbo5h")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=554187281]
 position = Vector2(1, 0)
-scale = Vector2(2, 2)
 sprite_frames = SubResource("SpriteFrames_d0uiw")
-animation = &"attack1"
+animation = &"idle"
 autoplay = "idle"
-frame = 2
-frame_progress = 1.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1388246059]
-position = Vector2(-1, -2)
+position = Vector2(0, -4)
 shape = SubResource("CapsuleShape2D_1vclt")
 
 [node name="AttackHitbox" type="Area2D" parent="." unique_id=417497881]

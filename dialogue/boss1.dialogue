@@ -6,6 +6,10 @@ Scarf: No viene a hablar. Viene a impedir que siga adelante.
 Narrador: Metal Scarf se abalanza.
 => END
 
+~ boss1_sobrecarga
+Metal Scarf: activando sobrecarga...
+=> END
+
 ~ boss1_derrota
 Metal Scarf cae y su armadura se apaga.
 Narrador: El collar de Scarf reacciona. Un código CSS acaba de aparecer.

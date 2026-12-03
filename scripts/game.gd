@@ -7,6 +7,7 @@ extends Node2D
 const BOSS_DIALOGUE = preload("res://dialogue/boss1.dialogue")
 const BOSS_INTRO_CUE: String = "boss1_encuentro"
 const BOSS_DEFEAT_CUE: String = "boss1_derrota"
+const BOSS_OVERLOAD_CUE: String = "boss1_sobrecarga"
 const SLASHER_DIALOGUE = preload("res://dialogue/slasher.dialogue")
 const SLASHER_INTRO_CUE: String = "slasher_encuentro"
 const SLASHER_DEFEAT_CUE: String = "slasher_derrota"
@@ -25,6 +26,7 @@ const AUTOSAVE_INTERVAL: float = 600.0
 @onready var _boss: MetalScarf = $Enemies/metal_scarf
 @onready var _cave_trigger: Area2D = $CaveTrigger
 @onready var _boss_panel: Control = $HUD/BossPanel
+@onready var _boss_name: Label = $HUD/BossPanel/BossName
 @onready var _boss_bar: ProgressBar = $HUD/BossPanel/BossBar
 
 var _spawn_point: Vector2
@@ -34,6 +36,9 @@ var _slasher_defeat_started: bool = false
 var _boss_intro_started: bool = false
 var _boss_defeat_started: bool = false
 var _boss_defeat_ended: bool = false
+var _boss_overload_started: bool = false
+var _boss_overload_active: bool = false
+var _boss_prev_camera: Camera2D = null
 var _cave_started: bool = false
 var _attack_damage: int = 1
 var _autosave_timer: Timer
@@ -69,8 +74,13 @@ func _ready() -> void:
 		_boss_defeat_ended = true
 	else:
 		_boss.hold_idle()
+		_boss_name.text = "METAL SCARF"
 		_boss.health_changed.connect(_on_boss_health_changed)
 		_boss.defeated.connect(_on_boss_defeated)
+		if _boss.has_signal("rage_impact"):
+			_boss.rage_impact.connect(_on_boss_rage_impact)
+		if _boss.has_signal("phase_two_started"):
+			_boss.phase_two_started.connect(_on_boss_phase_two_started)
 		_update_boss_bar(_boss.get_health(), _boss.get_max_health())
 
 	_cave_started = SaveManager.is_cave_seen()
@@ -203,16 +213,14 @@ func _check_slasher_intro() -> void:
 
 func _start_slasher_intro() -> void:
 	_slasher_intro_started = true
-	# Se congela al Slasher para que no ataque mientras Scarf habla.
-	_slasher.set_physics_process(false)
+	_set_enemies_dialogue_paused(true)
 	_player.set_dialogue_locked(true)
 	DialogueManager.dialogue_ended.connect(_on_slasher_intro_ended, CONNECT_ONE_SHOT)
 	DialogueManager.show_dialogue_balloon(SLASHER_DIALOGUE, SLASHER_INTRO_CUE)
 
 
 func _on_slasher_intro_ended(_resource: DialogueResource) -> void:
-	if is_instance_valid(_slasher) and not _slasher.is_dead():
-		_slasher.set_physics_process(true)
+	_set_enemies_dialogue_paused(false)
 	if not _game_over:
 		_player.set_dialogue_locked(false)
 
@@ -221,12 +229,14 @@ func _on_slasher_defeated() -> void:
 	if _slasher_defeat_started or _game_over:
 		return
 	_slasher_defeat_started = true
+	_set_enemies_dialogue_paused(true)
 	_player.set_dialogue_locked(true)
 	DialogueManager.dialogue_ended.connect(_on_slasher_defeat_ended, CONNECT_ONE_SHOT)
 	DialogueManager.show_dialogue_balloon(SLASHER_DIALOGUE, SLASHER_DEFEAT_CUE)
 
 
 func _on_slasher_defeat_ended(_resource: DialogueResource) -> void:
+	_set_enemies_dialogue_paused(false)
 	if not _game_over:
 		_player.set_dialogue_locked(false)
 
@@ -236,7 +246,7 @@ func _on_slasher_defeat_ended(_resource: DialogueResource) -> void:
 
 func _start_boss_intro() -> void:
 	_boss_intro_started = true
-	_boss.hold_idle()
+	_set_enemies_dialogue_paused(true)
 	_player.set_dialogue_locked(true)
 	_boss_panel.visible = true
 	DialogueManager.dialogue_ended.connect(_on_boss_intro_ended, CONNECT_ONE_SHOT)
@@ -244,10 +254,69 @@ func _start_boss_intro() -> void:
 
 
 func _on_boss_intro_ended(_resource: DialogueResource) -> void:
+	_set_enemies_dialogue_paused(false)
 	if _game_over:
 		return
 	_player.set_dialogue_locked(false)
 	_boss.begin_approach()
+
+
+func _on_boss_rage_impact() -> void:
+	if _boss_overload_started or _boss_defeat_started or _game_over:
+		return
+	_start_boss_overload()
+
+
+func _start_boss_overload() -> void:
+	_boss_overload_started = true
+	_boss_overload_active = true
+	_set_enemies_dialogue_paused(true)
+	_player.set_dialogue_locked(true)
+	_focus_camera_on_boss(true)
+	DialogueManager.dialogue_ended.connect(_on_boss_overload_ended, CONNECT_ONE_SHOT)
+	DialogueManager.show_dialogue_balloon(BOSS_DIALOGUE, BOSS_OVERLOAD_CUE)
+
+
+func _on_boss_overload_ended(_resource: DialogueResource) -> void:
+	_boss_overload_active = false
+	_focus_camera_on_boss(false)
+	_set_enemies_dialogue_paused(false)
+	if _game_over:
+		return
+	if is_instance_valid(_boss) and not _boss.is_dead():
+		if _boss.has_method("enter_phase_2"):
+			_boss.call("enter_phase_2")
+		_boss_name.text = "METAL SCARF - FASE 2"
+		_update_boss_bar(_boss.get_health(), _boss.get_max_health())
+	_player.set_dialogue_locked(false)
+
+
+func _on_boss_phase_two_started() -> void:
+	_boss_name.text = "METAL SCARF - FASE 2"
+	_boss_panel.visible = true
+
+
+func _focus_camera_on_boss(focus: bool) -> void:
+	if focus:
+		_boss_prev_camera = get_viewport().get_camera_2d()
+		if is_instance_valid(_boss):
+			var cam := _boss.get_node_or_null("Camera2D") as Camera2D
+			if cam:
+				cam.enabled = true
+				cam.make_current()
+		return
+
+	if is_instance_valid(_boss):
+		var cam := _boss.get_node_or_null("Camera2D") as Camera2D
+		if cam:
+			cam.enabled = false
+	var player_cam := _player.get_node_or_null("Camera2D") as Camera2D
+	if player_cam:
+		player_cam.enabled = true
+		player_cam.make_current()
+	elif is_instance_valid(_boss_prev_camera):
+		_boss_prev_camera.make_current()
+	_boss_prev_camera = null
 
 
 func _on_player_attack_started(step: int) -> void:
@@ -276,6 +345,9 @@ func _on_boss_defeated() -> void:
 	if _boss_defeat_started or _game_over:
 		return
 	_boss_defeat_started = true
+	_boss_overload_active = false
+	_focus_camera_on_boss(false)
+	_set_enemies_dialogue_paused(true)
 	_player.set_dialogue_locked(true)
 	ColorSystem.unlock_css()
 	SaveManager.mark_boss_defeated(BOSS_ID, _player.global_position)
@@ -286,6 +358,7 @@ func _on_boss_defeated() -> void:
 func _on_boss_defeat_ended(_resource: DialogueResource) -> void:
 	_boss_panel.visible = false
 	_boss_defeat_ended = true
+	_set_enemies_dialogue_paused(false)
 	if not _game_over:
 		_player.set_dialogue_locked(false)
 	# Por si el temblor se dispara justo al cerrar el diálogo del jefe.
@@ -304,6 +377,7 @@ func _start_cave_dialogue() -> void:
 	if _cave_started or _game_over or not _boss_defeat_ended:
 		return
 	_cave_started = true
+	_set_enemies_dialogue_paused(true)
 	_player.set_dialogue_locked(true)
 	# Nueva zona: se guarda aqui para reaparecer en la cueva al volver.
 	SaveManager.record_cave(_player.global_position)
@@ -312,6 +386,7 @@ func _start_cave_dialogue() -> void:
 
 
 func _on_cave_dialogue_ended(_resource: DialogueResource) -> void:
+	_set_enemies_dialogue_paused(false)
 	if not _game_over:
 		_player.set_dialogue_locked(false)
 
@@ -323,3 +398,9 @@ func _check_cave_trigger() -> void:
 		if body is Player:
 			_start_cave_dialogue()
 			return
+
+
+func _set_enemies_dialogue_paused(paused: bool) -> void:
+	for node in get_tree().get_nodes_in_group("enemy"):
+		if is_instance_valid(node) and node.has_method("set_dialogue_paused"):
+			node.call("set_dialogue_paused", paused)

@@ -115,50 +115,39 @@ animations = [{
 }]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_7n5qu"]
-radius = 13.0
-height = 66.0
+radius = 5.0
+height = 38.0
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_oy3g8"]
-size = Vector2(33.5, 13.75)
+size = Vector2(16.75, 4)
 
 [node name="slasher" type="CharacterBody2D" unique_id=473851025 groups=["enemy"]]
 collision_layer = 2
 script = ExtResource("4_slasher_script")
-max_health = 2
 chase_speed = 115.0
-detect_range = 320.0
-attack_range = 150.0
-vertical_tolerance = 80.0
+detect_range = 190.0
+attack_range = 90.0
+vertical_tolerance = 50.0
 attack_cooldown = 1.4
-attack_duration = 0.5
-recover_time = 0.45
-attack_damage = 1
-knockback = 5.0
-flash_time = 0.12
 death_fade_time = 0.5
-idle_animation = &"idle"
 run_animation = &"run_and_attack"
 gravity = 1800.0
-max_fall_speed = 900.0
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=803462356]
-position = Vector2(148, -17)
-scale = Vector2(2, 2)
+position = Vector2(71, -7)
 sprite_frames = SubResource("SpriteFrames_d0uiw")
 animation = &"idle"
-frame_progress = 0.26070923
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1467991973]
-position = Vector2(4, -7)
+position = Vector2(0, -1)
 shape = SubResource("CapsuleShape2D_7n5qu")
 
 [node name="SpearHitbox" type="Area2D" parent="." unique_id=1981341346]
 collision_layer = 0
-collision_mask = 1
 monitoring = false
 monitorable = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="SpearHitbox" unique_id=206352386]
-position = Vector2(35.25, 0.125)
+position = Vector2(13.625, 3)
 shape = SubResource("RectangleShape2D_oy3g8")
 disabled = true

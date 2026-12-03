@@ -576,25 +576,26 @@ animations = [{
 }]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_6x4ha"]
-height = 55.0
+radius = 4.0
+height = 32.0
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_attack"]
-size = Vector2(49, 89)
+size = Vector2(35.714283, 47.142857)
 
 [node name="Player" type="CharacterBody2D" unique_id=34838528 groups=["player"]]
 collision_mask = 3
 script = ExtResource("1_player")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=743894229]
-position = Vector2(6.5000057, -2)
-scale = Vector2(1.2734375, 1.3870968)
+position = Vector2(3, 4)
+scale = Vector2(0.7, 0.7)
 sprite_frames = SubResource("SpriteFrames_ur7pv")
-animation = &"run"
+animation = &"attack1"
 autoplay = "run"
-frame_progress = 0.31613204
+frame_progress = 0.056134567
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=288351688]
-position = Vector2(-2, 9)
+position = Vector2(-1, 6)
 shape = SubResource("CapsuleShape2D_6x4ha")
 
 [node name="AttackHitbox" type="Area2D" parent="." unique_id=571265056]
@@ -605,13 +606,14 @@ monitoring = false
 monitorable = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="AttackHitbox" unique_id=935603272]
-position = Vector2(-15.5, 1.5)
+position = Vector2(-30.5, 9.500001)
+scale = Vector2(0.7, 0.7)
 shape = SubResource("RectangleShape2D_attack")
 disabled = true
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1818546316]
 position = Vector2(1, 0)
-zoom = Vector2(2, 2)
+zoom = Vector2(4, 4)
 limit_left = -500
 limit_right = 64000
 position_smoothing_enabled = true

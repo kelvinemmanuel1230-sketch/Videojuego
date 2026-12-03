@@ -12,7 +12,7 @@ signal health_changed(current: int, maximum: int)
 signal died
 
 # --- Horizontal movement ----------------------------------------------------
-const MAX_SPEED: float = 330.0
+const MAX_SPEED: float = 200.0
 const GROUND_ACCEL: float = 2600.0
 const GROUND_FRICTION: float = 3000.0
 const AIR_ACCEL: float = 1700.0
@@ -24,18 +24,18 @@ const ATTACK_LUNGE: float = 80.0
 const ATTACK_MOVE_PULSE_INTERVAL: float = 1.0
 
 # --- Gravity and jumping -----------------------------------------------------
-const GRAVITY: float = 1800.0
+const GRAVITY: float = 1600.0
 const FALL_MULTIPLIER: float = 1.5
-const MAX_FALL_SPEED: float = 950.0
-const JUMP_VELOCITY: float = -900.0
+const MAX_FALL_SPEED: float = 300.0
+const JUMP_VELOCITY: float = -600.0
 const JUMP_CUT: float = 0.45
 const COYOTE_TIME: float = 0.1
 const JUMP_BUFFER_TIME: float = 0.12
 
 # --- Dash -------------------------------------------------------------------
 const DASH_SPEED: float = 600.0
-const DASH_DURATION: float = 0.32
-const DASH_COOLDOWN: float = 0.50
+const DASH_DURATION: float = 0.10
+const DASH_COOLDOWN: float = 1.0
 const DASH_INVULN_TIME: float = 5.0
 # Capa 1 = mundo/jugador, capa 2 = enemigos.
 const COLLISION_MASK_NORMAL: int = 3
@@ -101,10 +101,14 @@ var _attack_hit_active: bool = false
 var _attack_hit_bodies: Array[Node2D] = []
 var _attack_move_pulse_time: float = 0.0
 var _attack_move_enabled: bool = true
+var _attack_shape_base_pos: Vector2 = Vector2.ZERO
+var _sprite_base_pos: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
 	collision_mask = COLLISION_MASK_NORMAL
+	_attack_shape_base_pos = _attack_shape.position
+	_sprite_base_pos = _sprite.position
 	_attack_hitbox.monitoring = false
 	_attack_shape.disabled = true
 	if _sprite.sprite_frames and _sprite.sprite_frames.has_animation(RUN_ANIMATION):
@@ -317,23 +321,30 @@ func _update_attack_hitbox() -> void:
 	var ratio: float = clampf(elapsed / maxf(_attack_duration, 0.001), 0.0, 1.0)
 	_set_attack_hitbox(ratio >= ATTACK_HIT_START_RATIO and ratio <= ATTACK_HIT_END_RATIO)
 	if _attack_hit_active:
-		_attack_hitbox.position = Vector2(
-			ATTACK_HITBOX_X * float(_facing), ATTACK_HITBOX_Y
-		)
+		_sync_attack_hitbox_transform()
 
 
 func _set_attack_hitbox(active: bool) -> void:
 	if active == _attack_hit_active:
+		if active:
+			_sync_attack_hitbox_transform()
 		return
 	_attack_hit_active = active
 	_attack_hitbox.monitoring = active
 	_attack_shape.disabled = not active
 	if active:
-		_attack_hitbox.position = Vector2(
-			ATTACK_HITBOX_X * float(_facing), ATTACK_HITBOX_Y
-		)
+		_sync_attack_hitbox_transform()
 		_attack_hit_bodies.clear()
 		_check_attack_overlaps()
+
+
+func _sync_attack_hitbox_transform() -> void:
+	_attack_hitbox.position = Vector2(
+		ATTACK_HITBOX_X * float(_facing), ATTACK_HITBOX_Y
+	)
+	_attack_shape.position = Vector2(
+		_attack_shape_base_pos.x * float(_facing), _attack_shape_base_pos.y
+	)
 
 
 func _check_attack_overlaps() -> void:
@@ -381,7 +392,7 @@ func get_half_height() -> float:
 	return HALF_HEIGHT
 
 
-func hurt(from_position: Vector2, amount: int = 1) -> void:
+func hurt(from_position: Vector2, amount: int = 1, knockback_force: float = 260.0, knockback_up: float = -340.0) -> void:
 	if _dead or _dash_invuln_time > 0.0 or _invuln > 0.0:
 		return
 	_invuln = HURT_INVULN_TIME
@@ -390,8 +401,8 @@ func hurt(from_position: Vector2, amount: int = 1) -> void:
 	var away: float = signf(global_position.x - from_position.x)
 	if is_zero_approx(away):
 		away = -1.0
-	velocity.x = away * 260.0
-	velocity.y = -340.0
+	velocity.x = away * knockback_force
+	velocity.y = knockback_up
 	_play_hit_animation()
 	_health = maxi(_health - maxi(amount, 0), 0)
 	health_changed.emit(_health, MAX_HEALTH)
@@ -465,6 +476,10 @@ func set_dialogue_locked(locked: bool) -> void:
 		velocity = Vector2.ZERO
 		_invuln_dash_active = false
 		collision_mask = COLLISION_MASK_NORMAL
+		_sprite.speed_scale = 1.0
+		_sprite.rotation = 0.0
+		_sprite.position = Vector2(_sprite_base_pos.x * float(_facing), _sprite_base_pos.y)
+		_set_animation(IDLE_ANIMATION)
 	set_physics_process(not locked and not _dead)
 	set_process_unhandled_input(not locked and not _dead)
 
@@ -487,6 +502,7 @@ func die() -> void:
 
 func _update_visuals(now_floor: bool, _delta: float) -> void:
 	_sprite.flip_h = _facing < 0
+	_sprite.position.x = _sprite_base_pos.x * float(_facing)
 	_sprite.modulate.a = 1.0
 
 	if _dash_time > 0.0:

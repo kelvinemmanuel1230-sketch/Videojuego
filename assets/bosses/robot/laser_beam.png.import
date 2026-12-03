@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://s8w6r06hor0a"
-path="res://.godot/imported/tilesets.png-203a1c01616c3a1f244e619b6019c18d.ctex"
+uid="uid://cjj81xm2lxeb3"
+path="res://.godot/imported/laser_beam.png-558ce8956507f68c1a398a7f7c53345b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/tilesets.png"
-dest_files=["res://.godot/imported/tilesets.png-203a1c01616c3a1f244e619b6019c18d.ctex"]
+source_file="res://assets/bosses/robot/laser_beam.png"
+dest_files=["res://.godot/imported/laser_beam.png-558ce8956507f68c1a398a7f7c53345b.ctex"]
 
 [params]
 

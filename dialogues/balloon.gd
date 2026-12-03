@@ -38,6 +38,7 @@ var mutation_cooldown: Timer = Timer.new()
 @onready var responses_menu: DialogueResponsesMenu = %ResponsesMenu
 @onready var progress: Polygon2D = %Progress
 @onready var skip_button: Button = %SkipButton
+@onready var black_background: ColorRect = $BlackBackground
 
 var _skipping: bool = false
 
@@ -101,6 +102,7 @@ func start(with_dialogue_resource: DialogueResource = null, cue: String = "", ex
 	if not cue.is_empty():
 		start_from_cue = cue
 	dialogue_line = await dialogue_resource.get_next_dialogue_line(start_from_cue, temporary_game_states)
+	black_background.visible = _should_show_background()
 	show()
 
 
@@ -194,6 +196,12 @@ func _on_responses_menu_response_selected(response: DialogueResponse) -> void:
 
 func _on_skip_button_pressed() -> void:
 	_skip_all()
+
+
+func _should_show_background() -> bool:
+	if not is_instance_valid(dialogue_resource):
+		return false
+	return dialogue_resource.resource_path == "res://dialogue/prologo.dialogue"
 
 
 ## Salta todas las líneas restantes y cierra el globo.
